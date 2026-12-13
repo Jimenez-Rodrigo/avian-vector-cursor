@@ -1,0 +1,6 @@
+{
+  "name": "Avian Vector Cursor",
+  "description": "Top-down flying bird silhouette vector cursor with scroll-driven 8-frame wing morphing, bounded 0°–180° flight orientation, beak-tip hotspot precision, and standalone code exporter.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

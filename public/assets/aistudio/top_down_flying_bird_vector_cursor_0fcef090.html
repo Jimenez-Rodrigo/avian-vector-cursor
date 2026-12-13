@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Top-Down Flying Bird Vector Cursor — Interactive Flight Showcase</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Hide system cursor when custom bird cursor is active */
+    html.bird-cursor-enabled,
+    html.bird-cursor-enabled body,
+    html.bird-cursor-enabled a,
+    html.bird-cursor-enabled button,
+    html.bird-cursor-enabled input,
+    html.bird-cursor-enabled label,
+    html.bird-cursor-enabled select,
+    html.bird-cursor-enabled [role="button"] {
+      cursor: none !important;
+    }
+
+    /* Architectural Swiss Drafting Grid + Subtle Altitude Sky-to-Ground Tint */
+    .bg-altitude-canvas {
+      background-color: #f6f4ef;
+      background-image:
+        linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+        linear-gradient(180deg, #eef4f8 0%, #f6f4ef 35%, #f5efe6 75%, #ebe4d8 100%);
+      background-size: 32px 32px, 32px 32px, 100% 100%;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #ebe7df;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #b8b2a6;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #8c8578;
+    }
+
+    /* Custom Bird Cursor Overlay — pointer-events: none guarantees zero click interference */
+    #bird-cursor-root {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 99999;
+      will-change: transform;
+    }
+
+    /* Rotator anchored strictly at beak tip (50% 8% of the SVG viewBox) */
+    #bird-cursor-pivot {
+      transform-origin: 50% 8%;
+      will-change: transform;
+    }
+  </style>
+</head>
+<body class="bg-altitude-canvas text-slate-900 antialiased selection:bg-slate-900 selection:text-amber-50">
+
+  <!-- ===================================================================== -->
+  <!-- TOP-DOWN VECTOR BIRD CURSOR OVERLAY                                   -->
+  <!-- Exact click hotspot is at SVG coordinate (50, 8) = tip of the beak    -->
+  <!-- ===================================================================== -->
+  <div id="bird-cursor-root" aria-hidden="true">
+    <div id="bird-cursor-pivot">
+      <svg
+        id="bird-cursor-svg"
+        width="68"
+        height="68"
+        viewBox="0 0 100 100"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        style="display: block; overflow: visible; filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.18));"
+      >
+        <!-- Precision Optical Reticle & Hotspot Dot centered exactly at Beak Tip (50, 8) -->
+        <g id="beak-reticle" stroke="#64748b" stroke-width="1.15" stroke-linecap="round">
+          <line x1="50" y1="0" x2="50" y2="4.5" opacity="0.8" />
+          <line x1="41.5" y1="8" x2="46.5" y2="8" opacity="0.8" />
+          <line x1="53.5" y1="8" x2="58.5" y2="8" opacity="0.8" />
+          <circle id="hotspot-dot" cx="50" cy="8" r="1.4" fill="#ef4444" stroke="none" opacity="0.9" />
+          <circle id="hover-ring" cx="50" cy="8" r="5.5" stroke="#0f172a" stroke-width="1.1" fill="none" opacity="0" />
+        </g>
+
+        <!-- Dynamic Bird Silhouette -->
+        <g id="bird-ink-group" fill="#181b20">
+          <!-- Left Wing (Morphs across 8 flight keyframes) -->
+          <path id="bird-wing-left" d="" />
+          <!-- Right Wing (Symmetrical mirror across x = 50) -->
+          <path id="bird-wing-right" d="" />
+          <!-- Top-Down Streamlined Head, Beak Tip (50, 8), Torso & Fanned Tail -->
+          <path
+            id="bird-torso-path"
+            d="M 50 8
+               L 51.35 13.5
+               C 53.6 15.2, 54.4 18.2, 53.6 21.5
+               C 53.2 23.4, 54.5 25.5, 55.2 29.5
+               C 56.0 34.5, 55.2 42.0, 53.2 48.5
+               L 56.8 63.5
+               C 57.1 64.8, 56.0 65.8, 54.8 65.5
+               C 54.2 66.8, 52.8 67.2, 51.7 66.5
+               C 50.8 67.6, 49.2 67.6, 48.3 66.5
+               C 47.2 67.2, 45.8 66.8, 45.2 65.5
+               C 44.0 65.8, 42.9 64.8, 43.2 63.5
+               L 46.8 48.5
+               C 44.8 42.0, 44.0 34.5, 44.8 29.5
+               C 45.5 25.5, 46.8 23.4, 46.4 21.5
+               C 45.6 18.2, 46.4 15.2, 48.65 13.5
+               Z"
+          />
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP STICKY FLIGHT DECK & REAL-TIME TELEMETRY BAR                      -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-900/10 bg-[#f6f4ef]/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-amber-50 shadow-sm">
+          <svg class="h-5 w-5" viewBox="0 0 100 100" fill="currentColor">
+            <path d="M50 8 L53 20 C68 22 82 14 92 10 C86 28 72 38 54 38 L57 64 L50 67 L43 64 L46 38 C28 38 14 28 8 10 C18 14 32 22 47 20 Z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-sm font-bold tracking-tight text-slate-900">AVIAN.VEC</span>
+          <span class="block text-[11px] font-medium text-slate-500">Top-Down Scroll-Kinetic Cursor</span>
+        </div>
+      </div>
+
+      <!-- Live Flight Telemetry Pill -->
+      <div class="hidden items-center gap-3 rounded-full border border-slate-900/10 bg-white/90 px-4 py-1.5 text-xs shadow-sm lg:flex">
+        <div class="flex items-center gap-1.5">
+          <span id="telemetry-heading-badge" class="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
+            ↑ 0° UP
+          </span>
+        </div>
+        <span class="h-3.5 w-px bg-slate-200"></span>
+        <div class="flex items-center gap-1.5 font-mono text-[11px]">
+          <span class="text-slate-500">Target:</span>
+          <span id="telemetry-target-angle" class="font-semibold text-slate-900">0°</span>
+          <span class="text-slate-300">|</span>
+          <span class="text-slate-500">Current:</span>
+          <span id="telemetry-current-angle" class="font-semibold text-slate-900">0.0°</span>
+          <span class="text-slate-300">|</span>
+          <span class="text-slate-500">Bank:</span>
+          <span id="telemetry-bank-angle" class="font-semibold text-slate-900">0.0°</span>
+        </div>
+        <span class="h-3.5 w-px bg-slate-200"></span>
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-500">Wing:</span>
+          <span id="telemetry-frame" class="font-mono font-semibold text-slate-900">F3 Glide</span>
+        </div>
+        <span class="h-3.5 w-px bg-slate-200"></span>
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-500">Alt:</span>
+          <span id="telemetry-alt" class="font-mono font-medium text-slate-800">10,000 ft</span>
+        </div>
+      </div>
+
+      <!-- Quick Orientation, Lock & Auto-Flap Buttons -->
+      <div class="flex items-center gap-2">
+        <button
+          id="nav-btn-up"
+          type="button"
+          title="Point Bird Upward (0°)"
+          class="rounded-xl border border-slate-900/15 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100 active:scale-95"
+        >
+          ↑ 0°
+        </button>
+        <button
+          id="nav-btn-down"
+          type="button"
+          title="Point Bird Downward (180°)"
+          class="rounded-xl border border-slate-900/15 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100 active:scale-95"
+        >
+          ↓ 180°
+        </button>
+        <button
+          id="nav-btn-lock"
+          type="button"
+          title="Reset & Lock Heading Orientation"
+          class="rounded-xl border border-slate-900/15 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900 shadow-sm transition hover:bg-amber-100 active:scale-95"
+        >
+          Reset / Lock: OFF
+        </button>
+        <button
+          id="nav-btn-auto"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 active:scale-95"
+        >
+          <span id="nav-auto-dot" class="h-2 w-2 rounded-full bg-slate-400"></span>
+          <span id="nav-auto-text">Auto-Flap</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN SHOWCASE CONTENT (320vh+ ALTITUDE JOURNEY)                       -->
+  <!-- ===================================================================== -->
+  <main>
+    <!-- STRATUM 1: HERO & INTERACTIVE BEAK-TIP TARGET LAB -->
+    <section class="mx-auto max-w-6xl px-4 pb-14 pt-12 sm:px-6 sm:pt-16">
+      <div class="mx-auto max-w-3xl text-center">
+        <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-900/10 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm">
+          <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Scroll <strong>Down</strong> to Dive (180°) &bull; Scroll <strong>Up</strong> to Climb (0°)</span>
+        </div>
+
+        <h1 class="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-6xl">
+          Top-Down Flying Bird
+          <span class="block text-slate-500">Scroll-Reactive Vector Cursor</span>
+        </h1>
+
+        <p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+          Scroll your wheel or trackpad anywhere on this page—even right at the top edge. The silhouette smoothly pivots downward (<strong class="font-semibold text-slate-900">180°</strong>) on descent and upward (<strong class="font-semibold text-slate-900">0°</strong>) on ascent while beating its wings across an 8-frame avian flight cycle.
+        </p>
+
+        <!-- Primary Action Buttons -->
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <button
+            id="hero-scroll-dive"
+            type="button"
+            class="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-6 py-3.5 text-sm font-semibold text-white shadow-md transition hover:bg-slate-800 active:scale-[0.98]"
+          >
+            <span>Dive to Lower Strata</span>
+            <span class="font-mono">↓</span>
+          </button>
+
+          <button
+            id="hero-auto-toggle"
+            type="button"
+            class="inline-flex items-center gap-2 rounded-2xl border border-slate-900/15 bg-white px-5 py-3.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 active:scale-[0.98]"
+          >
+            <span id="hero-auto-label">Start Continuous Flap Demo</span>
+          </button>
+
+          <button
+            id="hero-cursor-toggle"
+            type="button"
+            class="inline-flex items-center gap-2 rounded-2xl border border-slate-900/15 bg-white px-5 py-3.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 active:scale-[0.98]"
+          >
+            <span id="hero-cursor-label">Custom Cursor: ON</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- 8-FRAME AVIAN FLIGHT CYCLE SPRITE SHEET                             -->
+      <!-- =================================================================== -->
+      <div class="mt-14 rounded-3xl border border-slate-900/10 bg-white/90 p-6 shadow-sm backdrop-blur-sm sm:p-8">
+        <div class="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">8-Frame Top-Down Flight Cycle</h2>
+            <p class="text-xs text-slate-500">
+              Highlights the active wing posture in real time as you scroll. Click any frame to inspect it on your cursor.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-medium">
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-slate-700">Hotspot: (50, 8) Beak Tip</span>
+          </div>
+        </div>
+
+        <div id="sprite-sheet-grid" class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+          <!-- Populated dynamically from the parametric wing generator -->
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- BEAK-TIP CLICK PRECISION TEST PAD                                   -->
+      <!-- =================================================================== -->
+      <div class="mt-8 rounded-3xl border border-slate-900/10 bg-white/90 p-6 shadow-sm sm:p-8">
+        <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+          <div>
+            <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">Hotspot Calibration</span>
+            <h3 class="text-base font-bold text-slate-900 sm:text-lg">Beak-Tip Click Precision Test Targets</h3>
+          </div>
+          <span id="target-hit-counter" class="rounded-full bg-emerald-50 px-3 py-1 font-mono text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/20">
+            Target Hits: 0
+          </span>
+        </div>
+        <p class="mt-1 text-xs text-slate-600 sm:text-sm">
+          Notice how the red hotspot dot at the tip of the bird's beak stays pinned to your exact pointer coordinates even when the silhouette flips <strong class="font-semibold text-slate-800">180°</strong> downward. Try clicking these compact targets:
+        </p>
+
+        <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <button
+            type="button"
+            class="precision-target group flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 p-4 text-center transition hover:border-slate-900 hover:bg-slate-900 hover:text-white active:scale-95"
+          >
+            <span class="font-mono text-xs font-bold">TARGET A</span>
+            <span class="mt-1 text-[11px] text-slate-500 group-hover:text-slate-300">Click with Beak Tip</span>
+          </button>
+          <button
+            type="button"
+            class="precision-target group flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 p-4 text-center transition hover:border-slate-900 hover:bg-slate-900 hover:text-white active:scale-95"
+          >
+            <span class="font-mono text-xs font-bold">TARGET B</span>
+            <span class="mt-1 text-[11px] text-slate-500 group-hover:text-slate-300">Test at 0° Heading</span>
+          </button>
+          <button
+            type="button"
+            class="precision-target group flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 p-4 text-center transition hover:border-slate-900 hover:bg-slate-900 hover:text-white active:scale-95"
+          >
+            <span class="font-mono text-xs font-bold">TARGET C</span>
+            <span class="mt-1 text-[11px] text-slate-500 group-hover:text-slate-300">Test at 180° Heading</span>
+          </button>
+          <button
+            type="button"
+            class="precision-target group flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 p-4 text-center transition hover:border-slate-900 hover:bg-slate-900 hover:text-white active:scale-95"
+          >
+            <span class="font-mono text-xs font-bold">TARGET D</span>
+            <span class="mt-1 text-[11px] text-slate-500 group-hover:text-slate-300">Zero Offset Drift</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- STRATUM 2–4: TALL ALTITUDE FLIGHT CORRIDOR (300vh+ SCROLL PLAYGROUND) -->
+    <!-- ===================================================================== -->
+    <section id="altitude-corridor" class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <div class="relative border-l-2 border-dashed border-slate-900/15 pl-6 sm:ml-4 sm:pl-10">
+        <!-- Altitude Marker 1: 8,500 ft -->
+        <div class="relative mb-24 rounded-3xl border border-slate-900/10 bg-white/90 p-7 shadow-sm sm:p-10">
+          <span class="absolute -left-[33px] top-8 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900 ring-4 ring-[#f6f4ef] sm:-left-[49px]"></span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="rounded-lg bg-sky-50 px-2.5 py-1 font-mono text-xs font-semibold text-sky-900 ring-1 ring-sky-900/10">
+              ALTITUDE 8,500 FT &bull; CIRRUS LAYER
+            </span>
+            <span class="font-mono text-xs text-slate-400">01 / UPSTROKE &amp; ELEVATION</span>
+          </div>
+          <h2 class="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Immediate Boundary-Free Scroll &amp; Wheel Response
+          </h2>
+          <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            Traditional scroll-linked animations stop reacting the moment a page hits the top or bottom scroll edge. This engine listens simultaneously to <code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">window.scroll</code>, <code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">wheel</code>, and <code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">touchmove</code> deltas—so the bird always pitches downward (<strong class="font-semibold text-slate-900">180°</strong>) on downward gestures and upward (<strong class="font-semibold text-slate-900">0°</strong>) on upward gestures.
+          </p>
+          <div class="mt-6 grid gap-4 sm:grid-cols-3">
+            <div class="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+              <div class="font-mono text-xs font-bold text-slate-900">DOWNWARD SCROLL</div>
+              <p class="mt-1 text-xs text-slate-600">Smoothly rotates heading to <strong>180°</strong> while advancing wingbeats proportionally to scroll speed.</p>
+            </div>
+            <div class="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+              <div class="font-mono text-xs font-bold text-slate-900">UPWARD SCROLL</div>
+              <p class="mt-1 text-xs text-slate-600">Pivots cleanly back to <strong>0°</strong> using shortest-arc angular interpolation without awkward spins.</p>
+            </div>
+            <div class="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+              <div class="font-mono text-xs font-bold text-slate-900">IDLE GLIDE SETTLE</div>
+              <p class="mt-1 text-xs text-slate-600">When scrolling stops, the wings coast gently into Frame 3's horizontal soaring posture.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Altitude Marker 2: 5,000 ft -->
+        <div class="relative mb-24 rounded-3xl border border-slate-900/10 bg-white/90 p-7 shadow-sm sm:p-10">
+          <span class="absolute -left-[33px] top-8 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900 ring-4 ring-[#f6f4ef] sm:-left-[49px]"></span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="rounded-lg bg-amber-50 px-2.5 py-1 font-mono text-xs font-semibold text-amber-900 ring-1 ring-amber-900/10">
+              ALTITUDE 5,000 FT &bull; THERMAL CURRENT
+            </span>
+            <span class="font-mono text-xs text-slate-400">02 / CARPAL WRIST ARTICULATION</span>
+          </div>
+          <h2 class="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Cosine-Eased Cubic Bézier Wing Morphing
+          </h2>
+          <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            Instead of swapping rigid bitmap frames, each wing is constructed from parametric cubic and quadratic Bézier curves with 6 notched primary flight feathers and a fanned tail. Between every keyframe, a cosine ease-in-out curve interpolates shoulder, carpal wrist, and wingtip coordinates at 60–120 FPS.
+          </p>
+          <div class="mt-6 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+              class="rounded-xl border border-slate-900/15 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 shadow-sm transition hover:bg-slate-900 hover:text-white"
+            >
+              ↑ Climb Back to Top (Watch 0° Pivot)
+            </button>
+            <button
+              type="button"
+              onclick="document.getElementById('studio-section').scrollIntoView({ behavior: 'smooth' })"
+              class="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800"
+            >
+              ↓ Dive to Flight Studio &amp; Code Export
+            </button>
+          </div>
+        </div>
+
+        <!-- Altitude Marker 3: 1,500 ft -->
+        <div class="relative mb-12 rounded-3xl border border-slate-900/10 bg-white/90 p-7 shadow-sm sm:p-10">
+          <span class="absolute -left-[33px] top-8 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900 ring-4 ring-[#f6f4ef] sm:-left-[49px]"></span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="rounded-lg bg-emerald-50 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-900 ring-1 ring-emerald-900/10">
+              ALTITUDE 1,500 FT &bull; LOW APPROACH
+            </span>
+            <span class="font-mono text-xs text-slate-400">03 / LATERAL BANKING AERODYNAMICS</span>
+          </div>
+          <h2 class="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Direction-Aware Banking Tilt (±22°)
+          </h2>
+          <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            Sweep your pointer left and right while pointing either upward or downward. Horizontal pointer velocity applies a damped roll angle (<code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">±22°</code>) scaled by <code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">cos(heading)</code> so the bird banks naturally into turns in both orientations.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- STRATUM 5: FLIGHT STUDIO & STANDALONE CODE EXPORTER                   -->
+    <!-- ===================================================================== -->
+    <section id="studio-section" class="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:px-6">
+      <div class="rounded-3xl border border-slate-900/15 bg-white p-6 shadow-md sm:p-10">
+        <div class="flex flex-col justify-between gap-4 border-b border-slate-200/80 pb-6 md:flex-row md:items-center">
+          <div>
+            <span class="font-mono text-xs font-semibold uppercase tracking-wider text-slate-500">Flight Configuration &amp; Export</span>
+            <h2 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">Customize &amp; Copy Standalone Snippet</h2>
+            <p class="mt-1 text-sm text-slate-600">
+              Tune size, turn speed, flap sensitivity, and silhouette color—then copy the single-file code for your own site.
+            </p>
+          </div>
+          <button
+            id="btn-reset-studio"
+            type="button"
+            class="self-start rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 md:self-auto"
+          >
+            Reset Parameters
+          </button>
+        </div>
+
+        <div class="mt-8 grid gap-8 lg:grid-cols-12">
+          <!-- Left Controls Panel -->
+          <div class="space-y-5 lg:col-span-5">
+            <!-- Orientation & Mode Quick Triggers -->
+            <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Bounded Heading &amp; Wing Mode</span>
+                <span id="studio-heading-pill" class="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">0° UP</span>
+              </div>
+              <div class="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-white p-2 text-center font-mono text-[11px]">
+                <div>
+                  <span class="block text-[10px] text-slate-400">TARGET</span>
+                  <span id="studio-target-val" class="font-bold text-slate-900">0°</span>
+                </div>
+                <div class="border-x border-slate-100">
+                  <span class="block text-[10px] text-slate-400">CURRENT</span>
+                  <span id="studio-current-val" class="font-bold text-slate-900">0.0°</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] text-slate-400">BANK</span>
+                  <span id="studio-bank-val" class="font-bold text-slate-900">0.0°</span>
+                </div>
+              </div>
+              <div class="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  id="studio-btn-up"
+                  type="button"
+                  class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100"
+                >
+                  ↑ Point Up (0°)
+                </button>
+                <button
+                  id="studio-btn-down"
+                  type="button"
+                  class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100"
+                >
+                  ↓ Point Down (180°)
+                </button>
+              </div>
+              <button
+                id="studio-btn-lock"
+                type="button"
+                class="mt-2 w-full rounded-xl border border-amber-300/80 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 transition hover:bg-amber-100"
+              >
+                Reset &amp; Lock Orientation (Unlocked)
+              </button>
+              <div class="mt-2 grid grid-cols-2 gap-2">
+                <button
+                  id="studio-mode-scroll"
+                  type="button"
+                  class="rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-sm transition"
+                >
+                  Scroll-Driven
+                </button>
+                <button
+                  id="studio-mode-auto"
+                  type="button"
+                  class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                >
+                  Auto-Flap Demo
+                </button>
+              </div>
+            </div>
+
+            <!-- Bird Size Slider -->
+            <div>
+              <div class="flex items-center justify-between">
+                <label for="slider-size" class="text-xs font-semibold text-slate-800">Bird Silhouette Size</label>
+                <span id="label-size" class="font-mono text-xs font-semibold text-slate-600">68px</span>
+              </div>
+              <input
+                id="slider-size"
+                type="range"
+                min="42"
+                max="120"
+                step="2"
+                value="68"
+                class="mt-2 h-2 w-full appearance-none rounded-lg bg-slate-200 accent-slate-900"
+              />
+            </div>
+
+            <!-- Turn Speed Slider -->
+            <div>
+              <div class="flex items-center justify-between">
+                <label for="slider-turn" class="text-xs font-semibold text-slate-800">180° Turn Speed</label>
+                <span id="label-turn" class="font-mono text-xs font-semibold text-slate-600">1.0x</span>
+              </div>
+              <input
+                id="slider-turn"
+                type="range"
+                min="0.3"
+                max="2.5"
+                step="0.1"
+                value="1.0"
+                class="mt-2 h-2 w-full appearance-none rounded-lg bg-slate-200 accent-slate-900"
+              />
+            </div>
+
+            <!-- Flap Sensitivity Slider -->
+            <div>
+              <div class="flex items-center justify-between">
+                <label for="slider-flap" class="text-xs font-semibold text-slate-800">Flap Sensitivity</label>
+                <span id="label-flap" class="font-mono text-xs font-semibold text-slate-600">1.0x</span>
+              </div>
+              <input
+                id="slider-flap"
+                type="range"
+                min="0.3"
+                max="2.5"
+                step="0.1"
+                value="1.0"
+                class="mt-2 h-2 w-full appearance-none rounded-lg bg-slate-200 accent-slate-900"
+              />
+            </div>
+
+            <!-- Silhouette Color Swatches -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-800">Silhouette Color</label>
+              <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  data-color="#181b20"
+                  class="swatch-btn h-8 w-8 rounded-full bg-[#181b20] ring-2 ring-slate-900 ring-offset-2 transition"
+                  title="Obsidian Black"
+                ></button>
+                <button
+                  type="button"
+                  data-color="#1d4ed8"
+                  class="swatch-btn h-8 w-8 rounded-full bg-[#1d4ed8] transition hover:scale-105"
+                  title="Cobalt Falcon"
+                ></button>
+                <button
+                  type="button"
+                  data-color="#be123c"
+                  class="swatch-btn h-8 w-8 rounded-full bg-[#be123c] transition hover:scale-105"
+                  title="Crimson Swift"
+                ></button>
+                <button
+                  type="button"
+                  data-color="#ffffff"
+                  class="swatch-btn h-8 w-8 rounded-full border border-slate-300 bg-white transition hover:scale-105"
+                  title="Albatross White (with dark outline)"
+                ></button>
+                <label class="ml-1 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700">
+                  <span>Custom</span>
+                  <input id="picker-color" type="color" value="#181b20" class="h-5 w-5 border-0 bg-transparent p-0" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Optical Beak Reticle Toggle -->
+            <div class="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
+              <div>
+                <span class="block text-xs font-semibold text-slate-800">Beak-Tip Optical Crosshair</span>
+                <span class="block text-[11px] text-slate-500">Shows exact (50, 8) click hotspot marker</span>
+              </div>
+              <input id="check-reticle" type="checkbox" checked class="h-4 w-4 rounded accent-slate-900" />
+            </div>
+          </div>
+
+          <!-- Right Code Export Block -->
+          <div class="flex flex-col lg:col-span-7">
+            <div class="flex items-center justify-between rounded-t-2xl border border-b-0 border-slate-800 bg-slate-900 px-4 py-3 text-xs text-slate-300">
+              <div class="flex items-center gap-2">
+                <span class="h-2.5 w-2.5 rounded-full bg-rose-500/80"></span>
+                <span class="h-2.5 w-2.5 rounded-full bg-amber-400/80"></span>
+                <span class="h-2.5 w-2.5 rounded-full bg-emerald-500/80"></span>
+                <span class="ml-2 font-mono text-[11px] text-slate-400">flying-bird-cursor.html</span>
+              </div>
+              <button
+                id="btn-copy-snippet"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 font-sans text-xs font-semibold text-white transition hover:bg-white/20 active:scale-95"
+              >
+                <span id="copy-label">Copy Snippet</span>
+              </button>
+            </div>
+            <pre class="max-h-[420px] flex-1 overflow-auto rounded-b-2xl border border-slate-800 bg-[#0d1117] p-4 font-mono text-[11.5px] leading-relaxed text-slate-200"><code id="code-output"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Non-blocking Toast Banner -->
+  <div
+    id="toast"
+    class="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 translate-y-4 opacity-0 transition-all duration-300"
+  >
+    <div class="flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+      <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-text">Copied to clipboard!</span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- KINETIC AVIAN VECTOR CURSOR ENGINE                                    -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Enable custom cursor CSS class immediately
+      document.documentElement.classList.add('bird-cursor-enabled');
+
+      /**
+       * 8 Keyframes of the Top-Down Bird Flight Cycle:
+       * Frame 1: High Upstroke (V-sweep upward)
+       * Frame 2: Mid Upstroke
+       * Frame 3: Full Horizontal Glide (Resting soaring pose)
+       * Frame 4: Early Downstroke (Wrist arches forward)
+       * Frame 5: Mid Downstroke
+       * Frame 6: Deep Power Downstroke (Foreshortened sweep)
+       * Frame 7: Recovery Lift
+       * Frame 8: Wing Spread
+       */
+      const FLIGHT_FRAMES = [
+        { name: 'High Upstroke',    shY: 25.0, c1x: 41.5, c1y: 23.0, c2x: 34.0, c2y: 13.0, tipX: 24.5, tipY: 9.5,  p1x: 23.2, p1y: 13.2, p2x: 22.8, p2y: 16.8, p3x: 23.8, p3y: 20.5, p4x: 25.8, p4y: 23.8, p5x: 28.5, p5y: 26.8, tr1x: 33.5, tr1y: 30.5, tr2x: 39.8, tr2y: 34.0, rootY: 37.5 },
+        { name: 'Mid Upstroke',     shY: 25.2, c1x: 39.5, c1y: 24.5, c2x: 28.5, c2y: 17.5, tipX: 14.5, tipY: 14.5, p1x: 13.8, p1y: 18.2, p2x: 14.5, p2y: 21.8, p3x: 16.8, p3y: 25.2, p4x: 20.0, p4y: 28.2, p5x: 24.0, p5y: 30.8, tr1x: 31.0, tr1y: 33.5, tr2x: 38.5, tr2y: 35.8, rootY: 38.0 },
+        { name: 'Full Glide',       shY: 25.5, c1x: 38.0, c1y: 26.5, c2x: 24.0, c2y: 22.0, tipX: 6.5,  tipY: 23.5, p1x: 7.0,  p1y: 26.5, p2x: 9.0,  p2y: 29.5, p3x: 12.5, p3y: 32.0, p4x: 17.0, p4y: 34.0, p5x: 22.0, p5y: 35.5, tr1x: 30.0, tr1y: 36.5, tr2x: 38.0, tr2y: 37.0, rootY: 38.5 },
+        { name: 'Early Downstroke', shY: 25.5, c1x: 38.5, c1y: 24.5, c2x: 25.0, c2y: 19.5, tipX: 10.5, tipY: 34.5, p1x: 12.0, p1y: 37.0, p2x: 14.5, p2y: 38.5, p3x: 18.0, p3y: 39.0, p4x: 22.0, p4y: 38.5, p5x: 26.5, p5y: 37.5, tr1x: 33.0, tr1y: 36.5, tr2x: 39.5, tr2y: 37.0, rootY: 38.5 },
+        { name: 'Mid Downstroke',   shY: 25.5, c1x: 39.5, c1y: 23.5, c2x: 27.5, c2y: 18.0, tipX: 15.5, tipY: 44.5, p1x: 17.5, p1y: 46.5, p2x: 20.0, p2y: 47.0, p3x: 23.0, p3y: 46.0, p4x: 26.5, p4y: 44.0, p5x: 30.0, p5y: 41.5, tr1x: 35.5, tr1y: 38.5, tr2x: 40.5, tr2y: 37.5, rootY: 38.5 },
+        { name: 'Deep Downstroke',  shY: 25.5, c1x: 40.5, c1y: 23.0, c2x: 30.5, c2y: 18.5, tipX: 21.5, tipY: 51.0, p1x: 23.5, p1y: 52.0, p2x: 26.0, p2y: 51.5, p3x: 28.5, p3y: 49.5, p4x: 31.0, p4y: 46.5, p5x: 33.5, p5y: 43.0, tr1x: 37.5, tr1y: 39.5, tr2x: 41.5, tr2y: 38.0, rootY: 38.5 },
+        { name: 'Recovery Lift',    shY: 25.5, c1x: 39.0, c1y: 24.5, c2x: 26.5, c2y: 20.0, tipX: 14.0, tipY: 38.5, p1x: 15.5, p1y: 40.8, p2x: 18.0, p2y: 41.8, p3x: 21.0, p3y: 41.5, p4x: 24.5, p4y: 40.2, p5x: 28.5, p5y: 38.8, tr1x: 34.5, tr1y: 37.2, tr2x: 40.0, tr2y: 37.0, rootY: 38.5 },
+        { name: 'Wing Spread',      shY: 25.2, c1x: 38.8, c1y: 25.2, c2x: 26.5, c2y: 19.2, tipX: 11.0, tipY: 17.5, p1x: 10.8, p1y: 21.0, p2x: 12.0, p2y: 24.5, p3x: 14.8, p3y: 27.8, p4x: 18.8, p4y: 30.6, p5x: 23.5, p5y: 33.0, tr1x: 30.5, tr1y: 35.0, tr2x: 38.5, tr2y: 36.2, rootY: 38.2 }
+      ];
+
+      /**
+       * Cosine-interpolated pose across the 8 flight frames
+       */
+      function getInterpolatedPose(phase) {
+        const count = FLIGHT_FRAMES.length;
+        const wrapped = ((phase % 1) + 1) % 1;
+        const scaled = wrapped * count;
+        const iA = Math.floor(scaled) % count;
+        const iB = (iA + 1) % count;
+        const rawT = scaled - Math.floor(scaled);
+        const t = 0.5 - 0.5 * Math.cos(rawT * Math.PI);
+
+        const a = FLIGHT_FRAMES[iA];
+        const b = FLIGHT_FRAMES[iB];
+        const pose = {};
+        for (const k in a) {
+          if (typeof a[k] === 'number') {
+            pose[k] = a[k] + (b[k] - a[k]) * t;
+          }
+        }
+        pose.frameIndex = Math.round(scaled) % count;
+        pose.frameName = FLIGHT_FRAMES[pose.frameIndex].name;
+        return pose;
+      }
+
+      /**
+       * Generates symmetrical left and right SVG wing path strings
+       */
+      function getWingPaths(p) {
+        const f = (n) => n.toFixed(2);
+        const m = (x) => (100 - x).toFixed(2);
+
+        const left = [
+          `M 46.2 ${f(p.shY)}`,
+          `C ${f(p.c1x)} ${f(p.c1y)}, ${f(p.c2x)} ${f(p.c2y)}, ${f(p.tipX)} ${f(p.tipY)}`,
+          `Q ${f(p.tipX - 1.2)} ${f(p.tipY + 2.2)}, ${f(p.p1x)} ${f(p.p1y)}`,
+          `Q ${f(p.p1x - 0.8)} ${f(p.p1y + 2.2)}, ${f(p.p2x)} ${f(p.p2y)}`,
+          `Q ${f(p.p2x - 0.4)} ${f(p.p2y + 2.2)}, ${f(p.p3x)} ${f(p.p3y)}`,
+          `Q ${f(p.p3x + 0.2)} ${f(p.p3y + 2.0)}, ${f(p.p4x)} ${f(p.p4y)}`,
+          `Q ${f(p.p4x + 0.6)} ${f(p.p4y + 1.8)}, ${f(p.p5x)} ${f(p.p5y)}`,
+          `Q ${f(p.tr1x)} ${f(p.tr1y + 1.6)}, ${f(p.tr2x)} ${f(p.tr2y)}`,
+          `Q 42.5 ${f(p.rootY - 1.5)}, 46.2 ${f(p.rootY)}`,
+          'Z'
+        ].join(' ');
+
+        const right = [
+          `M 53.8 ${f(p.shY)}`,
+          `C ${m(p.c1x)} ${f(p.c1y)}, ${m(p.c2x)} ${f(p.c2y)}, ${m(p.tipX)} ${f(p.tipY)}`,
+          `Q ${m(p.tipX - 1.2)} ${f(p.tipY + 2.2)}, ${m(p.p1x)} ${f(p.p1y)}`,
+          `Q ${m(p.p1x - 0.8)} ${f(p.p1y + 2.2)}, ${m(p.p2x)} ${f(p.p2y)}`,
+          `Q ${m(p.p2x - 0.4)} ${f(p.p2y + 2.2)}, ${m(p.p3x)} ${f(p.p3y)}`,
+          `Q ${m(p.p3x + 0.2)} ${f(p.p3y + 2.0)}, ${m(p.p4x)} ${f(p.p4y)}`,
+          `Q ${m(p.p4x + 0.6)} ${f(p.p4y + 1.8)}, ${m(p.p5x)} ${f(p.p5y)}`,
+          `Q ${m(p.tr1x)} ${f(p.tr1y + 1.6)}, ${m(p.tr2x)} ${f(p.tr2y)}`,
+          `Q 57.5 ${f(p.rootY - 1.5)}, 53.8 ${f(p.rootY)}`,
+          'Z'
+        ].join(' ');
+
+        return { left, right };
+      }
+
+      // =====================================================================
+      // STATE & DOM REFERENCES
+      // =====================================================================
+      const state = {
+        enabled: true,
+        autoFlap: false,
+        size: 68,
+        turnSpeed: 1.0,
+        flapSensitivity: 1.0,
+        color: '#181b20',
+        showReticle: true,
+
+        // Initialized directly at center of viewport so bird is visible immediately
+        pointerX: window.innerWidth * 0.5,
+        pointerY: window.innerHeight * 0.38,
+        renderX: window.innerWidth * 0.5,
+        renderY: window.innerHeight * 0.38,
+        prevX: window.innerWidth * 0.5,
+
+        // Strictly bounded heading: 0° = UP, 180° = DOWN (never wraps around 360°)
+        currentHeading: 0,
+        targetHeading: 0,
+        currentBank: 0,
+        orientationLocked: false,
+
+        // Wing cycle phase (0.25 = Frame 3: Horizontal Glide)
+        phase: 0.25,
+        targetPhase: 0.25,
+        lastScrollY: window.scrollY,
+        lastTouchY: null,
+        lastImpulseTime: performance.now(),
+        scrollVelocity: 0,
+        lastFrameTime: performance.now(),
+        targetHits: 0
+      };
+
+      function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+      }
+
+      const cursorRoot = document.getElementById('bird-cursor-root');
+      const cursorPivot = document.getElementById('bird-cursor-pivot');
+      const cursorSvg = document.getElementById('bird-cursor-svg');
+      const inkGroup = document.getElementById('bird-ink-group');
+      const wingLeftEl = document.getElementById('bird-wing-left');
+      const wingRightEl = document.getElementById('bird-wing-right');
+      const reticleEl = document.getElementById('beak-reticle');
+      const hoverRingEl = document.getElementById('hover-ring');
+      const torsoPathD = document.getElementById('bird-torso-path').getAttribute('d');
+
+      // Telemetry DOM
+      const telHeading = document.getElementById('telemetry-heading-badge');
+      const telTargetAngle = document.getElementById('telemetry-target-angle');
+      const telCurrentAngle = document.getElementById('telemetry-current-angle');
+      const telBankAngle = document.getElementById('telemetry-bank-angle');
+      const telFrame = document.getElementById('telemetry-frame');
+      const telAlt = document.getElementById('telemetry-alt');
+      const studioHeadingPill = document.getElementById('studio-heading-pill');
+      const studioTargetVal = document.getElementById('studio-target-val');
+      const studioCurrentVal = document.getElementById('studio-current-val');
+      const studioBankVal = document.getElementById('studio-bank-val');
+
+      // Populate 8-Frame Reference Sprite Sheet
+      const spriteGrid = document.getElementById('sprite-sheet-grid');
+      const frameButtons = [];
+
+      FLIGHT_FRAMES.forEach((frame, index) => {
+        const { left, right } = getWingPaths(frame);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className =
+          'group flex flex-col items-center rounded-2xl border border-slate-900/10 bg-[#f6f4ef]/80 p-3 text-center transition hover:border-slate-900/35 hover:bg-white';
+        btn.innerHTML = `
+          <div class="flex h-20 w-full items-center justify-center">
+            <svg class="h-20 w-20 overflow-visible transition-transform duration-200 group-hover:scale-105" viewBox="0 0 100 100" fill="none">
+              <g stroke="#94a3b8" stroke-width="1.2" stroke-linecap="round">
+                <line x1="50" y1="0" x2="50" y2="4.5" />
+                <line x1="42" y1="8" x2="47" y2="8" />
+                <line x1="53" y1="8" x2="58" y2="8" />
+              </g>
+              <g fill="#181b20">
+                <path d="${left}" />
+                <path d="${right}" />
+                <path d="${torsoPathD}" />
+              </g>
+            </svg>
+          </div>
+          <span class="mt-1 font-mono text-[11px] font-bold text-slate-900">FRAME ${index + 1}</span>
+          <span class="mt-0.5 text-[10px] font-medium text-slate-500">${frame.name}</span>
+        `;
+
+        btn.addEventListener('click', () => {
+          state.autoFlap = false;
+          syncAutoUI();
+          state.targetPhase = index / FLIGHT_FRAMES.length;
+          state.lastImpulseTime = performance.now() + 2500; // Hold pose briefly for inspection
+          showToast(`Inspecting Frame ${index + 1}: ${frame.name}`);
+        });
+
+        spriteGrid.appendChild(btn);
+        frameButtons.push(btn);
+      });
+
+      // =====================================================================
+      // UNIFIED SCROLL / WHEEL / TOUCH IMPULSE HANDLER
+      // Works even when scrollY === 0 (top) or at max scroll (bottom)!
+      // =====================================================================
+      function registerScrollImpulse(deltaY) {
+        if (!Number.isFinite(deltaY) || Math.abs(deltaY) < 0.2) return;
+
+        const now = performance.now();
+        state.lastImpulseTime = now;
+
+        // Update bounded targetHeading unless user locked orientation
+        if (!state.orientationLocked) {
+          state.targetHeading = deltaY > 0 ? 180 : 0;
+        }
+
+        // Advance wingbeat cycle smoothly regardless of up or down scroll
+        const clampedDelta = Math.min(Math.abs(deltaY), 140);
+        state.scrollVelocity = Math.round(clampedDelta * 18);
+
+        if (!state.autoFlap) {
+          state.targetPhase += (clampedDelta / 380) * state.flapSensitivity;
+        }
+      }
+
+      // 1. Track pointer coordinates & interactive hover state
+      window.addEventListener(
+        'pointermove',
+        (e) => {
+          state.pointerX = e.clientX;
+          state.pointerY = e.clientY;
+        },
+        { passive: true }
+      );
+
+      document.addEventListener('mouseover', (e) => {
+        const interactive = e.target.closest('button, a, input, label, [role="button"]');
+        if (interactive) {
+          hoverRingEl.setAttribute('opacity', '0.85');
+          hoverRingEl.setAttribute('r', '6.5');
+        } else {
+          hoverRingEl.setAttribute('opacity', '0');
+          hoverRingEl.setAttribute('r', '5.5');
+        }
+      });
+
+      // 2. Wheel event — fires immediately even at scrollY === 0 or page bottom
+      let lastWheelTimestamp = 0;
+      window.addEventListener(
+        'wheel',
+        (e) => {
+          lastWheelTimestamp = performance.now();
+          registerScrollImpulse(e.deltaY, 'wheel');
+        },
+        { passive: true }
+      );
+
+      // 3. Window scroll event — catches scrollbar dragging, keyboard arrows/Space/PgDn, and momentum scroll
+      window.addEventListener(
+        'scroll',
+        () => {
+          const currentY = window.scrollY;
+          const dy = currentY - state.lastScrollY;
+          state.lastScrollY = currentY;
+
+          // Avoid double-counting within 16ms of a wheel event
+          if (performance.now() - lastWheelTimestamp > 16) {
+            registerScrollImpulse(dy, 'scroll');
+          }
+        },
+        { passive: true }
+      );
+
+      // 4. Touch events — ensures mobile/tablet vertical swipes orient and flap the bird
+      window.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length > 0) {
+            state.lastTouchY = e.touches[0].clientY;
+            state.pointerX = e.touches[0].clientX;
+            state.pointerY = e.touches[0].clientY;
+          }
+        },
+        { passive: true }
+      );
+
+      window.addEventListener(
+        'touchmove',
+        (e) => {
+          if (e.touches.length > 0) {
+            const touch = e.touches[0];
+            state.pointerX = touch.clientX;
+            state.pointerY = touch.clientY;
+            if (state.lastTouchY !== null) {
+              // Finger moving up (lastTouchY > touch.clientY) scrolls page DOWN (+delta)
+              const dy = state.lastTouchY - touch.clientY;
+              registerScrollImpulse(dy * 1.6, 'touch');
+            }
+            state.lastTouchY = touch.clientY;
+          }
+        },
+        { passive: true }
+      );
+
+      // =====================================================================
+      // MAIN ANIMATION LOOP (60/120 FPS)
+      // =====================================================================
+      let prevHighlightedIndex = -1;
+
+      function tick(now) {
+        const dt = Math.min((now - state.lastFrameTime) / 1000, 0.05);
+        state.lastFrameTime = now;
+
+        // 1. Wingbeat Phase Update
+        if (state.autoFlap) {
+          state.targetPhase += dt * 1.5 * state.flapSensitivity;
+          state.phase = state.targetPhase;
+        } else {
+          state.phase += (state.targetPhase - state.phase) * Math.min(1, dt * 18);
+
+          // Settle gently back to Frame 3 (Full Horizontal Glide = 0.25) when scrolling stops
+          if (now - state.lastImpulseTime > 420) {
+            const wrapped = ((state.targetPhase % 1) + 1) % 1;
+            let diff = 0.25 - wrapped;
+            if (diff > 0.5) diff -= 1;
+            if (diff < -0.5) diff += 1;
+            state.targetPhase += diff * Math.min(1, dt * 2.4);
+          }
+        }
+
+        // Decay displayed scroll velocity smoothly
+        state.scrollVelocity *= Math.pow(0.08, dt);
+        if (state.scrollVelocity < 5) state.scrollVelocity = 0;
+
+        // 2. Smoothly track pointer with tight responsiveness so clicking feels instant
+        const posLerp = Math.min(1, dt * 42);
+        state.renderX += (state.pointerX - state.renderX) * posLerp;
+        state.renderY += (state.pointerY - state.renderY) * posLerp;
+
+        const vx = (state.renderX - state.prevX) / Math.max(dt, 0.001);
+        state.prevX = state.renderX;
+
+        // 3. Strictly Bounded Linear Heading Interpolation (0° <-> 180°, never wraps 360°)
+        state.targetHeading = state.targetHeading >= 90 ? 180 : 0;
+        const headingLerp = clamp(dt * 12 * state.turnSpeed, 0, 1);
+        state.currentHeading += (state.targetHeading - state.currentHeading) * headingLerp;
+        state.currentHeading = clamp(state.currentHeading, 0, 180);
+        if (Math.abs(state.targetHeading - state.currentHeading) < 0.05) {
+          state.currentHeading = state.targetHeading;
+        }
+
+        // 4. Strictly Clamped Lateral Banking Angle (-20° to +20°), decaying smoothly to 0° when idle
+        const headingCos = Math.cos((state.currentHeading * Math.PI) / 180);
+        const rawTargetBank = state.orientationLocked ? 0 : vx * 0.012 * headingCos;
+        const targetBank = clamp(rawTargetBank, -20, 20);
+        const bankLerp = clamp(dt * 14, 0, 1);
+        state.currentBank += (targetBank - state.currentBank) * bankLerp;
+        state.currentBank = clamp(state.currentBank, -20, 20);
+        if (Math.abs(state.currentBank) < 0.02 && Math.abs(targetBank) < 0.02) {
+          state.currentBank = 0;
+        }
+
+        // Total rotation strictly bounded within [-25°, 205°]
+        const totalAngle = clamp(state.currentHeading + state.currentBank, -25, 205);
+
+        // 5. Apply exact Beak-Tip Hotspot Transform (-50% X, -8% Y)
+        const offsetX = state.size * 0.5;
+        const offsetY = state.size * 0.08;
+        cursorRoot.style.transform = `translate3d(${(state.renderX - offsetX).toFixed(2)}px, ${(state.renderY - offsetY).toFixed(2)}px, 0)`;
+        cursorPivot.style.transform = `rotate(${totalAngle.toFixed(2)}deg)`;
+
+        // 6. Update SVG Wing Paths
+        const pose = getInterpolatedPose(state.phase);
+        const { left, right } = getWingPaths(pose);
+        wingLeftEl.setAttribute('d', left);
+        wingRightEl.setAttribute('d', right);
+
+        // 7. Update Telemetry & Active Sprite Card
+        if (pose.frameIndex !== prevHighlightedIndex) {
+          if (prevHighlightedIndex >= 0 && frameButtons[prevHighlightedIndex]) {
+            frameButtons[prevHighlightedIndex].classList.remove('ring-2', 'ring-slate-900', 'bg-white');
+          }
+          if (frameButtons[pose.frameIndex]) {
+            frameButtons[pose.frameIndex].classList.add('ring-2', 'ring-slate-900', 'bg-white');
+          }
+          telFrame.textContent = `F${pose.frameIndex + 1} ${pose.frameName}`;
+          prevHighlightedIndex = pose.frameIndex;
+        }
+
+        const isDown = state.targetHeading === 180;
+        const currentStr = `${state.currentHeading.toFixed(1)}°`;
+        const bankStr = `${state.currentBank >= 0 ? '+' : ''}${state.currentBank.toFixed(1)}°`;
+        telHeading.textContent = isDown ? `↓ 180° DOWN` : `↑ 0° UP`;
+        telTargetAngle.textContent = `${state.targetHeading}°`;
+        telCurrentAngle.textContent = currentStr;
+        telBankAngle.textContent = bankStr;
+
+        studioHeadingPill.textContent = isDown ? `↓ 180° DOWN` : `↑ 0° UP`;
+        studioTargetVal.textContent = `${state.targetHeading}°`;
+        studioCurrentVal.textContent = currentStr;
+        studioBankVal.textContent = bankStr;
+
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const scrollRatio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+        const altitudeFt = Math.round(10000 - scrollRatio * 9500);
+        telAlt.textContent = `${altitudeFt.toLocaleString()} ft`;
+
+        requestAnimationFrame(tick);
+      }
+
+      // =====================================================================
+      // UI CONTROLS & EVENT WIRING
+      // =====================================================================
+      const navBtnUp = document.getElementById('nav-btn-up');
+      const navBtnDown = document.getElementById('nav-btn-down');
+      const navBtnLock = document.getElementById('nav-btn-lock');
+      const navBtnAuto = document.getElementById('nav-btn-auto');
+      const heroAutoToggle = document.getElementById('hero-auto-toggle');
+      const heroCursorToggle = document.getElementById('hero-cursor-toggle');
+      const studioBtnUp = document.getElementById('studio-btn-up');
+      const studioBtnDown = document.getElementById('studio-btn-down');
+      const studioBtnLock = document.getElementById('studio-btn-lock');
+      const studioModeScroll = document.getElementById('studio-mode-scroll');
+      const studioModeAuto = document.getElementById('studio-mode-auto');
+
+      const sliderSize = document.getElementById('slider-size');
+      const sliderTurn = document.getElementById('slider-turn');
+      const sliderFlap = document.getElementById('slider-flap');
+      const pickerColor = document.getElementById('picker-color');
+      const checkReticle = document.getElementById('check-reticle');
+
+      function pointUp() {
+        state.targetHeading = 0;
+      }
+
+      function pointDown() {
+        state.targetHeading = 180;
+      }
+
+      function syncLockUI() {
+        if (state.orientationLocked) {
+          navBtnLock.textContent = `Locked: ${state.targetHeading}°`;
+          navBtnLock.classList.remove('bg-amber-50', 'text-amber-900');
+          navBtnLock.classList.add('bg-amber-500', 'text-white');
+          studioBtnLock.textContent = `Orientation Locked at ${state.targetHeading}° (Click to Unlock)`;
+        } else {
+          navBtnLock.textContent = 'Reset / Lock: OFF';
+          navBtnLock.classList.remove('bg-amber-500', 'text-white');
+          navBtnLock.classList.add('bg-amber-50', 'text-amber-900');
+          studioBtnLock.textContent = 'Reset & Lock Orientation (Unlocked)';
+        }
+      }
+
+      function resetAndToggleLock() {
+        state.orientationLocked = !state.orientationLocked;
+        state.currentBank = 0;
+        if (state.orientationLocked) {
+          state.currentHeading = state.targetHeading;
+          showToast(`Orientation reset & locked at ${state.targetHeading}°`);
+        } else {
+          showToast('Orientation unlocked — scroll up/down to steer');
+        }
+        syncLockUI();
+      }
+
+      function syncAutoUI() {
+        const navDot = document.getElementById('nav-auto-dot');
+        const navText = document.getElementById('nav-auto-text');
+        const heroLabel = document.getElementById('hero-auto-label');
+
+        if (state.autoFlap) {
+          navDot.className = 'h-2 w-2 rounded-full bg-emerald-400 animate-pulse';
+          navText.textContent = 'Auto-Flap: ON';
+          heroLabel.textContent = 'Switch to Scroll-Driven Mode';
+          studioModeAuto.className = 'rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-sm transition';
+          studioModeScroll.className = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100';
+        } else {
+          navDot.className = 'h-2 w-2 rounded-full bg-slate-400';
+          navText.textContent = 'Auto-Flap';
+          heroLabel.textContent = 'Start Continuous Flap Demo';
+          studioModeScroll.className = 'rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-sm transition';
+          studioModeAuto.className = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100';
+        }
+        renderExportCode();
+      }
+
+      function syncVisualConfig() {
+        cursorSvg.setAttribute('width', state.size);
+        cursorSvg.setAttribute('height', state.size);
+        inkGroup.setAttribute('fill', state.color);
+
+        // Add subtle dark contour when pure white is chosen so silhouette stays crisp on light backgrounds
+        if (state.color.toLowerCase() === '#ffffff') {
+          inkGroup.setAttribute('stroke', '#1e293b');
+          inkGroup.setAttribute('stroke-width', '1.4');
+          inkGroup.setAttribute('stroke-linejoin', 'round');
+        } else {
+          inkGroup.removeAttribute('stroke');
+          inkGroup.removeAttribute('stroke-width');
+        }
+
+        reticleEl.style.display = state.showReticle ? 'inline' : 'none';
+
+        document.getElementById('label-size').textContent = `${state.size}px`;
+        document.getElementById('label-turn').textContent = `${state.turnSpeed.toFixed(1)}x`;
+        document.getElementById('label-flap').textContent = `${state.flapSensitivity.toFixed(1)}x`;
+
+        renderExportCode();
+      }
+
+      navBtnUp.addEventListener('click', () => {
+        pointUp();
+        showToast('Heading: 0° UP');
+      });
+      navBtnDown.addEventListener('click', () => {
+        pointDown();
+        showToast('Heading: 180° DOWN');
+      });
+      studioBtnUp.addEventListener('click', () => {
+        pointUp();
+        showToast('Target Heading: 0° UP');
+      });
+      studioBtnDown.addEventListener('click', () => {
+        pointDown();
+        showToast('Target Heading: 180° DOWN');
+      });
+      navBtnLock.addEventListener('click', resetAndToggleLock);
+      studioBtnLock.addEventListener('click', resetAndToggleLock);
+
+      navBtnAuto.addEventListener('click', () => {
+        state.autoFlap = !state.autoFlap;
+        syncAutoUI();
+      });
+      heroAutoToggle.addEventListener('click', () => {
+        state.autoFlap = !state.autoFlap;
+        syncAutoUI();
+      });
+      studioModeScroll.addEventListener('click', () => {
+        state.autoFlap = false;
+        syncAutoUI();
+      });
+      studioModeAuto.addEventListener('click', () => {
+        state.autoFlap = true;
+        syncAutoUI();
+      });
+
+      document.getElementById('hero-scroll-dive').addEventListener('click', () => {
+        pointDown();
+        document.getElementById('altitude-corridor').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      heroCursorToggle.addEventListener('click', () => {
+        state.enabled = !state.enabled;
+        const label = document.getElementById('hero-cursor-label');
+        if (state.enabled) {
+          document.documentElement.classList.add('bird-cursor-enabled');
+          cursorRoot.style.display = 'block';
+          label.textContent = 'Custom Cursor: ON';
+        } else {
+          document.documentElement.classList.remove('bird-cursor-enabled');
+          cursorRoot.style.display = 'none';
+          label.textContent = 'Custom Cursor: OFF';
+        }
+      });
+
+      // Precision Target Hit Counter
+      document.querySelectorAll('.precision-target').forEach((target) => {
+        target.addEventListener('click', () => {
+          state.targetHits += 1;
+          document.getElementById('target-hit-counter').textContent = `Target Hits: ${state.targetHits}`;
+          const dir = state.targetHeading === 180 ? '180° DOWN' : '0° UP';
+          showToast(`Bullseye at ${dir}! Total hits: ${state.targetHits}`);
+        });
+      });
+
+      // Studio Sliders & Color Pickers
+      sliderSize.addEventListener('input', (e) => {
+        state.size = parseInt(e.target.value, 10);
+        syncVisualConfig();
+      });
+      sliderTurn.addEventListener('input', (e) => {
+        state.turnSpeed = parseFloat(e.target.value);
+        syncVisualConfig();
+      });
+      sliderFlap.addEventListener('input', (e) => {
+        state.flapSensitivity = parseFloat(e.target.value);
+        syncVisualConfig();
+      });
+
+      document.querySelectorAll('.swatch-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.color = btn.dataset.color;
+          pickerColor.value = state.color;
+          document.querySelectorAll('.swatch-btn').forEach((b) =>
+            b.classList.remove('ring-2', 'ring-slate-900', 'ring-offset-2')
+          );
+          btn.classList.add('ring-2', 'ring-slate-900', 'ring-offset-2');
+          syncVisualConfig();
+        });
+      });
+
+      pickerColor.addEventListener('input', (e) => {
+        state.color = e.target.value;
+        document.querySelectorAll('.swatch-btn').forEach((b) =>
+          b.classList.remove('ring-2', 'ring-slate-900', 'ring-offset-2')
+        );
+        syncVisualConfig();
+      });
+
+      checkReticle.addEventListener('change', (e) => {
+        state.showReticle = e.target.checked;
+        syncVisualConfig();
+      });
+
+      document.getElementById('btn-reset-studio').addEventListener('click', () => {
+        state.autoFlap = false;
+        state.orientationLocked = false;
+        state.size = 68;
+        state.turnSpeed = 1.0;
+        state.flapSensitivity = 1.0;
+        state.color = '#181b20';
+        state.showReticle = true;
+        state.currentBank = 0;
+        state.currentHeading = 0;
+        pointUp();
+
+        sliderSize.value = '68';
+        sliderTurn.value = '1.0';
+        sliderFlap.value = '1.0';
+        pickerColor.value = '#181b20';
+        checkReticle.checked = true;
+
+        syncLockUI();
+        syncAutoUI();
+        syncVisualConfig();
+        showToast('Parameters reset to defaults');
+      });
+
+      // =====================================================================
+      // STANDALONE CODE GENERATOR & CLIPBOARD EXPORT
+      // =====================================================================
+      function renderExportCode() {
+        const isWhite = state.color.toLowerCase() === '#ffffff';
+        const code = `<!-- Top-Down Flying Bird Vector Cursor (Bounded 0° Up / 180° Down, Beak-Tip Hotspot) -->
+<style>
+  html, body, a, button, input { cursor: none !important; }
+  #avian-cursor { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 99999; will-change: transform; }
+  #avian-pivot { transform-origin: 50% 8%; will-change: transform; }
+</style>
+
+<div id="avian-cursor" aria-hidden="true">
+  <div id="avian-pivot">
+    <svg width="${state.size}" height="${state.size}" viewBox="0 0 100 100" fill="none" style="display:block;overflow:visible;">
+      ${
+        state.showReticle
+          ? `<g stroke="#64748b" stroke-width="1.15" stroke-linecap="round">
+        <line x1="50" y1="0" x2="50" y2="4.5" opacity="0.8" />
+        <line x1="41.5" y1="8" x2="46.5" y2="8" opacity="0.8" />
+        <line x1="53.5" y1="8" x2="58.5" y2="8" opacity="0.8" />
+        <circle cx="50" cy="8" r="1.4" fill="#ef4444" stroke="none" />
+      </g>`
+          : ''
+      }
+      <g fill="${state.color}"${isWhite ? ' stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round"' : ''}>
+        <path id="avian-wing-l" />
+        <path id="avian-wing-r" />
+        <path d="${torsoPathD.replace(/\s+/g, ' ')}" />
+      </g>
+    </svg>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SIZE = ${state.size}, TURN = ${state.turnSpeed.toFixed(1)}, FLAP = ${state.flapSensitivity.toFixed(1)};
+  const FRAMES = ${JSON.stringify(FLIGHT_FRAMES.map(({ name, ...c }) => c))};
+  const root = document.getElementById('avian-cursor');
+  const pivot = document.getElementById('avian-pivot');
+  const wL = document.getElementById('avian-wing-l');
+  const wR = document.getElementById('avian-wing-r');
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+  let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my, px = rx;
+  let currentHeading = 0, targetHeading = 0, currentBank = 0;
+  let phase = 0.25, targetPhase = 0.25, lastY = scrollY, lastWheel = 0, lastTouch = null, lastImpulse = performance.now();
+
+  function onScrollImpulse(dy) {
+    if (!Number.isFinite(dy) || Math.abs(dy) < 0.2) return;
+    lastImpulse = performance.now();
+    targetHeading = dy > 0 ? 180 : 0;
+    targetPhase += (Math.min(Math.abs(dy), 140) / 380) * FLAP;
+  }
+
+  addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
+  addEventListener('wheel', e => { lastWheel = performance.now(); onScrollImpulse(e.deltaY); }, { passive: true });
+  addEventListener('scroll', () => {
+    const dy = scrollY - lastY; lastY = scrollY;
+    if (performance.now() - lastWheel > 16) onScrollImpulse(dy);
+  }, { passive: true });
+  addEventListener('touchstart', e => { if (e.touches[0]) lastTouch = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (e.touches[0] && lastTouch !== null) { onScrollImpulse((lastTouch - e.touches[0].clientY) * 1.6); lastTouch = e.touches[0].clientY; }
+  }, { passive: true });
+
+  function morphWings(ph) {
+    const w = ((ph % 1) + 1) % 1, s = w * 8, i = Math.floor(s) % 8, j = (i + 1) % 8;
+    const t = 0.5 - 0.5 * Math.cos((s - Math.floor(s)) * Math.PI);
+    const a = FRAMES[i], b = FRAMES[j], p = {};
+    for (const k in a) p[k] = a[k] + (b[k] - a[k]) * t;
+    const f = n => n.toFixed(2), m = x => (100 - x).toFixed(2);
+    wL.setAttribute('d', \`M 46.2 \${f(p.shY)} C \${f(p.c1x)} \${f(p.c1y)}, \${f(p.c2x)} \${f(p.c2y)}, \${f(p.tipX)} \${f(p.tipY)} Q \${f(p.tipX-1.2)} \${f(p.tipY+2.2)}, \${f(p.p1x)} \${f(p.p1y)} Q \${f(p.p1x-0.8)} \${f(p.p1y+2.2)}, \${f(p.p2x)} \${f(p.p2y)} Q \${f(p.p2x-0.4)} \${f(p.p2y+2.2)}, \${f(p.p3x)} \${f(p.p3y)} Q \${f(p.p3x+0.2)} \${f(p.p3y+2)}, \${f(p.p4x)} \${f(p.p4y)} Q \${f(p.p4x+0.6)} \${f(p.p4y+1.8)}, \${f(p.p5x)} \${f(p.p5y)} Q \${f(p.tr1x)} \${f(p.tr1y+1.6)}, \${f(p.tr2x)} \${f(p.tr2y)} Q 42.5 \${f(p.rootY-1.5)}, 46.2 \${f(p.rootY)} Z\`);
+    wR.setAttribute('d', \`M 53.8 \${f(p.shY)} C \${m(p.c1x)} \${f(p.c1y)}, \${m(p.c2x)} \${f(p.c2y)}, \${m(p.tipX)} \${f(p.tipY)} Q \${m(p.tipX-1.2)} \${f(p.tipY+2.2)}, \${m(p.p1x)} \${f(p.p1y)} Q \${m(p.p1x-0.8)} \${f(p.p1y+2.2)}, \${m(p.p2x)} \${f(p.p2y)} Q \${m(p.p2x-0.4)} \${f(p.p2y+2.2)}, \${m(p.p3x)} \${f(p.p3y)} Q \${m(p.p3x+0.2)} \${f(p.p3y+2)}, \${m(p.p4x)} \${f(p.p4y)} Q \${m(p.p4x+0.6)} \${f(p.p4y+1.8)}, \${m(p.p5x)} \${f(p.p5y)} Q \${m(p.tr1x)} \${f(p.tr1y+1.6)}, \${m(p.tr2x)} \${f(p.tr2y)} Q 57.5 \${f(p.rootY-1.5)}, 53.8 \${f(p.rootY)} Z\`);
+  }
+
+  let prev = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - prev) / 1000, 0.05); prev = now;
+    ${
+      state.autoFlap
+        ? `targetPhase += dt * 1.5 * FLAP; phase = targetPhase;`
+        : `phase += (targetPhase - phase) * Math.min(1, dt * 18);
+    if (now - lastImpulse > 420) {
+      let d = 0.25 - (((targetPhase % 1) + 1) % 1);
+      if (d > 0.5) d -= 1; if (d < -0.5) d += 1;
+      targetPhase += d * Math.min(1, dt * 2.4);
+    }`
+    }
+    rx += (mx - rx) * Math.min(1, dt * 42);
+    ry += (my - ry) * Math.min(1, dt * 42);
+    const vx = (rx - px) / Math.max(dt, 0.001); px = rx;
+
+    // Strictly bounded linear heading interpolation (0° <-> 180°, never wraps 360°)
+    targetHeading = targetHeading >= 90 ? 180 : 0;
+    currentHeading = clamp(currentHeading + (targetHeading - currentHeading) * clamp(dt * 12 * TURN, 0, 1), 0, 180);
+
+    // Clamped lateral bank angle (-20° to +20°) decaying to 0° when idle
+    const targetBank = clamp(vx * 0.012 * Math.cos((currentHeading * Math.PI) / 180), -20, 20);
+    currentBank = clamp(currentBank + (targetBank - currentBank) * clamp(dt * 14, 0, 1), -20, 20);
+
+    const totalAngle = clamp(currentHeading + currentBank, -25, 205);
+    root.style.transform = \`translate3d(\${(rx - SIZE * 0.5).toFixed(2)}px, \${(ry - SIZE * 0.08).toFixed(2)}px, 0)\`;
+    pivot.style.transform = \`rotate(\${totalAngle.toFixed(2)}deg)\`;
+    morphWings(phase);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+<\/script>`;
+
+        document.getElementById('code-output').textContent = code;
+      }
+
+      document.getElementById('btn-copy-snippet').addEventListener('click', () => {
+        const text = document.getElementById('code-output').textContent;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          document.getElementById('copy-label').textContent = 'Copied!';
+          showToast('Standalone bird cursor snippet copied!');
+          setTimeout(() => {
+            document.getElementById('copy-label').textContent = 'Copy Snippet';
+          }, 2000);
+        } catch (err) {
+          showToast('Press Ctrl/Cmd+C to copy snippet');
+        }
+        document.body.removeChild(ta);
+      });
+
+      let toastTimeout = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-4');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', 'translate-y-4');
+        }, 2400);
+      }
+
+      // Initialize immediately
+      syncAutoUI();
+      syncVisualConfig();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
